@@ -76,6 +76,7 @@ export async function updateOrderAction(fd: FormData) {
   revalidatePath("/dashboard", "layout");
   revalidatePath("/account");
   revalidatePath("/shop");
+  for (const slug of qty.keys()) revalidatePath(`/shop/${slug}`);
 }
 
 export async function setMessageReadAction(fd: FormData) {

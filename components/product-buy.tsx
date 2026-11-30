@@ -3,10 +3,13 @@ import { useState } from "react";
 import { formatUSD } from "@/lib/format";
 import { useCart } from "@/lib/cart-store";
 import { useWishlist } from "@/lib/wishlist-store";
+import { useAuthGate } from "@/lib/auth-gate";
 import { useMounted } from "@/lib/use-mounted";
 import { CartIcon, HeartIcon } from "./icons";
 
 interface W { grams: number; priceCents: number; compareAtCents?: number }
+
+const LOW_STOCK = 10; // show "Only N left" at or below this
 
 export function ProductBuy({ slug, name, weights, giftPriceCents, giftCompareCents, stock }: {
   slug: string; name: string; weights: W[]; giftPriceCents?: number; giftCompareCents?: number | null; stock: number;
@@ -15,6 +18,7 @@ export function ProductBuy({ slug, name, weights, giftPriceCents, giftCompareCen
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(0);
   const add = useCart((s) => s.add);
+  const signedIn = useAuthGate((s) => s.signedIn);
   const wished = useWishlist((s) => s.slugs.includes(slug));
   const toggle = useWishlist((s) => s.toggle);
   const mounted = useMounted();
@@ -23,6 +27,7 @@ export function ProductBuy({ slug, name, weights, giftPriceCents, giftCompareCen
   const price = w?.priceCents ?? giftPriceCents ?? 0;
   const compare = w?.compareAtCents ?? giftCompareCents ?? undefined;
   const soldOut = stock <= 0;
+  const maxQty = Math.max(1, Math.min(99, stock)); // can't pick more than what is in stock
 
   return (
     <div>
@@ -49,10 +54,15 @@ export function ProductBuy({ slug, name, weights, giftPriceCents, giftCompareCen
         <div className="inline-flex items-center rounded-full border border-black/10 bg-card">
           <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="size-11 rounded-full text-lg hover:bg-leaf-soft active:scale-90">−</button>
           <span className="w-8 text-center" aria-live="polite">{qty}</span>
-          <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(99, q + 1))} className="size-11 rounded-full text-lg hover:bg-leaf-soft active:scale-90">+</button>
+          <button type="button" aria-label="Increase quantity" disabled={qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className="size-11 rounded-full text-lg hover:bg-leaf-soft active:scale-90 disabled:opacity-40">+</button>
         </div>
         <button type="button" disabled={soldOut}
-          onClick={() => { add(slug, w?.grams ?? 0, qty); setAdded((n) => n + 1); setTimeout(() => setAdded(0), 1500); }}
+          onClick={() => {
+            add(slug, w?.grams ?? 0, qty); // for guests this opens the sign-in popup instead of adding
+            if (!signedIn) return; // so don't show "Added" when nothing was added
+            setAdded((n) => n + 1);
+            setTimeout(() => setAdded(0), 1500);
+          }}
           className="btn-press inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3 font-medium text-white hover:bg-forest-dark disabled:opacity-50">
           {added ? <span key={added} className="animate-pop">✓ Added to cart</span> : <><CartIcon width={18} height={18} />{soldOut ? "Sold out" : "Add to Cart"}</>}
         </button>
@@ -61,6 +71,9 @@ export function ProductBuy({ slug, name, weights, giftPriceCents, giftCompareCen
           <span key={String(isWished)} className={isWished ? "animate-pop" : ""}><HeartIcon fill={isWished ? "currentColor" : "none"} /></span>
         </button>
       </div>
+
+      {soldOut && <p className="mt-3 text-sm font-medium text-danger">Out of stock. Please check back soon.</p>}
+      {!soldOut && stock <= LOW_STOCK && <p className="mt-3 text-sm font-medium text-danger">Only {stock} left in stock</p>}
     </div>
   );
 }

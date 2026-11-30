@@ -146,6 +146,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
 
   revalidatePath("/dashboard", "layout");
   revalidatePath("/shop");
+  for (const slug of qtyBySlug.keys()) revalidatePath(`/shop/${slug}`); // so "Only N left" is up to date
   return { ok: true, number };
 }
 
