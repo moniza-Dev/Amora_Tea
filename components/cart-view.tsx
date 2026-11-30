@@ -9,6 +9,7 @@ import { formatUSD } from "@/lib/format";
 import { placeOrderAction, loadMyPhone } from "@/app/order-actions";
 import { isValidPhone } from "@/lib/phone";
 import { openTab } from "@/lib/open-tab";
+import { AREA_LABEL, deliveryFeeCents, type DeliveryArea } from "@/lib/shipping";
 import { ArrowIcon, CloseIcon, QrIcon } from "./icons";
 import { PayDialog } from "./pay-dialog";
 
@@ -17,10 +18,11 @@ export interface CartCatalogItem { name: string; imageUrl: string; weights: { gr
 interface OrderLine { slug: string; grams: number; quantity: number; name: string }
 
 // Cash on Delivery confirmation panel
-function CodPanel({ orderMessage, location, phone, orderLines, onPlaced }: {
+function CodPanel({ orderMessage, location, phone, area, orderLines, onPlaced }: {
   orderMessage: string;
   location: string;
   phone: string;
+  area: DeliveryArea | null;
   orderLines: OrderLine[];
   onPlaced: (orderNumber: string) => void;
 }) {
@@ -36,18 +38,18 @@ function CodPanel({ orderMessage, location, phone, orderLines, onPlaced }: {
   ].filter(Boolean).join("\n\n");
   const telegramHref = `https://t.me/chanmoniza_cheat?text=${encodeURIComponent(fullMsg)}`;
   const loc = location.trim();
-  const canOrder = loc.length >= 3 && isValidPhone(phone) && !!user; // same rules as the server
+  const canOrder = loc.length >= 3 && isValidPhone(phone) && !!area && !!user; // same rules as the server
 
   // The link opens Telegram right away (popup blockers allow it because it is a real click).
   // At the same time the order is saved, so the shop sees it in the dashboard.
   function handleClick(e: React.MouseEvent) {
     e.preventDefault(); // Telegram opens only after the order is saved
-    if (!canOrder || busy.current) return;
+    if (!canOrder || !area || busy.current) return;
     busy.current = true;
     setSaving(true);
     setError("");
     const tab = window.open("", "_blank"); // sent to Telegram below, only if the order is saved
-    placeOrderAction({ method: "cod", location: loc, phone: phone.trim(), lines: orderLines })
+    placeOrderAction({ method: "cod", location: loc, phone: phone.trim(), area, lines: orderLines })
       .then((res) => {
         if (res.ok) {
           openTab(tab, telegramHref);
@@ -79,6 +81,9 @@ function CodPanel({ orderMessage, location, phone, orderLines, onPlaced }: {
       {!isValidPhone(phone) && (
         <p className="mt-2 text-xs font-medium text-danger">⚠️ Please enter a valid phone number above so we can call you for delivery.</p>
       )}
+      {!area && (
+        <p className="mt-2 text-xs font-medium text-danger">⚠️ Please choose Phnom Penh or Province above so we can add the delivery fee.</p>
+      )}
       {user === null && (
         <p className="mt-2 text-xs font-medium text-danger">⚠️ Please sign in first so we can save your order.</p>
       )}
@@ -105,6 +110,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   const [payMethod, setPayMethod] = useState<"qr" | "cod">("qr");
   const [placed, setPlaced] = useState<string | null>(null); // order number once saved
   const [phone, setPhone] = useState("");
+  const [area, setArea] = useState<DeliveryArea | null>(null);
 
   // Prefill with the phone saved on the account (if any), without overwriting what the customer typed.
   useEffect(() => {
@@ -130,6 +136,8 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
     return [{ ...l, c, unit }];
   });
   const subtotal = rows.reduce((n, r) => n + r.unit * r.quantity, 0);
+  const shipping = area ? deliveryFeeCents(area, subtotal) : 0; // the server recalculates this when the order is saved
+  const total = subtotal + shipping;
 
   if (!rows.length) {
     return (
@@ -144,8 +152,10 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   const orderMessage = [
     payMethod === "cod" ? "Hello Amora-Tea! I would like to order (Cash on Delivery)." : "Hello Amora-Tea! I paid via ABA KHQR.",
     ...rows.map((r) => `• ${r.quantity} × ${r.c.name}${r.grams > 0 ? ` (${r.grams}g)` : ""} — ${formatUSD(r.unit * r.quantity)}`),
-    `Total: ${formatUSD(subtotal)}`,
-  ].join("\n");
+    `Subtotal: ${formatUSD(subtotal)}`,
+    area && `Delivery (${AREA_LABEL[area]}): ${shipping ? formatUSD(shipping) : "Free"}`,
+    `Total: ${formatUSD(total)}`,
+  ].filter(Boolean).join("\n");
   const orderLines: OrderLine[] = rows.map((r) => ({ slug: r.slug, grams: r.grams, quantity: r.quantity, name: r.c.name.slice(0, 120) }));
 
   return (
@@ -175,12 +185,40 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
 
       <aside className="h-fit rounded-panel bg-[#f3ece3] p-6 lg:sticky lg:top-24 space-y-4">
         <h2 className="font-display text-xl font-semibold">Order Summary</h2>
-        <p className="flex justify-between"><span>Subtotal</span><span key={subtotal} className="animate-pop font-semibold">{formatUSD(subtotal)}</span></p>
-        <p className="text-xs text-ink-soft">Shipping and discounts are calculated at checkout.</p>
+        <p className="flex justify-between text-sm"><span>Subtotal</span><span>{formatUSD(subtotal)}</span></p>
+        <p className="flex justify-between text-sm">
+          <span>Delivery{area ? ` (${AREA_LABEL[area]})` : ""}</span>
+          <span>{!area ? "Choose area below" : shipping ? formatUSD(shipping) : "Free"}</span>
+        </p>
+        <p className="flex justify-between border-t border-black/10 pt-3"><span className="font-medium">Total</span><span key={total} className="animate-pop font-semibold">{formatUSD(total)}</span></p>
+        <p className="text-xs text-ink-soft">Discounts are calculated at checkout.</p>
         <div className="h-2 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={Math.min(100, Math.round((subtotal / freeShippingCents) * 100))} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free shipping">
           <div className="h-full rounded-full bg-leaf transition-all duration-700" style={{ width: `${Math.min(100, (subtotal / freeShippingCents) * 100)}%` }} />
         </div>
         <p className="text-xs text-ink-soft">{remaining ? `Add ${formatUSD(remaining)} more for free shipping` : "You've unlocked free shipping 🎉"}</p>
+
+        {/* ── Delivery area ── */}
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Delivery Area <span className="text-danger">*</span></p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["phnom_penh", "province"] as const).map((a) => {
+              const fee = deliveryFeeCents(a, subtotal);
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setArea(a)}
+                  aria-pressed={area === a}
+                  className={`flex flex-col items-center gap-0.5 rounded-tile border-2 py-3 text-xs font-semibold transition
+                    ${area === a ? "border-forest bg-forest text-white" : "border-black/10 bg-white text-ink hover:border-forest"}`}
+                >
+                  {AREA_LABEL[a]}
+                  <span className="font-normal opacity-80">{fee ? formatUSD(fee) : "Free delivery"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* ── Delivery Location ── */}
         <div>
@@ -253,7 +291,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
         {/* ── Payment action ── */}
         {payMethod === "qr" ? (
           <div>
-            <PayDialog amountCents={subtotal} order={{ location, phone, lines: orderLines, onPlaced: (number) => { setPlaced(number); clear(); } }} orderMessage={location ? `${orderMessage}\n\n📍 Delivery: ${location}` : orderMessage} className="btn-press flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 font-medium text-white hover:bg-forest-dark">
+            <PayDialog amountCents={total} order={{ location, phone, area, lines: orderLines, onPlaced: (number) => { setPlaced(number); clear(); } }} orderMessage={location ? `${orderMessage}\n\n📍 Delivery: ${location}` : orderMessage} className="btn-press flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 font-medium text-white hover:bg-forest-dark">
               <QrIcon width={20} height={20} /> Pay with ABA KHQR
             </PayDialog>
             <p className="mt-2 text-center text-xs text-ink-soft">Scan, pay, then send us the screenshot.</p>
@@ -263,6 +301,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
             orderMessage={orderMessage}
             location={location}
             phone={phone}
+            area={area}
             orderLines={orderLines}
             onPlaced={(number) => { setPlaced(number); clear(); }}
           />

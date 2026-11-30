@@ -4,19 +4,19 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { isValidPhone } from "@/lib/phone";
+import { AREA_LABEL, deliveryFeeCents } from "@/lib/shipping";
 
 /**
  * Saves a customer's order so the shop sees it in /dashboard and /dashboard/orders.
- * The customer always comes from the session cookie (getUser). Prices are recalculated here from the
- * database, so the browser can never choose its own price. The name sent by the browser is only used
- * for display when the product has no name saved in the database.
- * Stock is taken off in the same database transaction as the order, so two customers can never
- * buy the last tin at the same time, and a failed order never loses stock.
+ * The customer always comes from the session cookie (getUser). Prices and the delivery fee are
+ * recalculated here, so the browser can never choose its own price. Stock is taken off in the same
+ * database transaction as the order, so two customers can never buy the last tin at the same time.
  */
 const inputSchema = z.object({
   method: z.enum(["cod", "khqr"]),
   location: z.string().trim().min(3).max(500),
   phone: z.string().trim().refine(isValidPhone, "Invalid phone"),
+  area: z.enum(["phnom_penh", "province"]),
   lines: z
     .array(
       z.object({
@@ -57,9 +57,13 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
-    return { ok: false, error: field === "phone" ? "Please enter a valid phone number." : "Please enter your delivery location." };
+    const error =
+      field === "phone" ? "Please enter a valid phone number."
+      : field === "area" ? "Please choose Phnom Penh or Province."
+      : "Please enter your delivery location.";
+    return { ok: false, error };
   }
-  const { method, location, phone, lines } = parsed.data;
+  const { method, location, phone, area, lines } = parsed.data;
 
   const products = await db.productOverlay.findMany({
     where: { slug: { in: [...new Set(lines.map((l) => l.slug))] }, isActive: true },
@@ -98,6 +102,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
   }
 
   const subtotal = items.reduce((n, i) => n + i.unitPriceCents * i.quantity, 0);
+  const shipping = deliveryFeeCents(area, subtotal); // always calculated here, never trusted from the browser
   const full = await db.user.findUnique({ where: { id: user.id } });
   const number = orderNumber();
 
@@ -122,11 +127,12 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
           email: user.email,
           phone,
           fullName: user.name || user.email,
-          province: "-",
+          province: AREA_LABEL[area],
           address: location,
           paymentMethod: method,
           subtotalCents: subtotal,
-          totalCents: subtotal, // shipping and discounts are agreed on Telegram for now
+          shippingCents: shipping,
+          totalCents: subtotal + shipping, // discounts are still agreed on Telegram for now
           items: { create: items },
         },
       });

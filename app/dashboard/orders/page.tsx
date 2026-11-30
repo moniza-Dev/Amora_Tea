@@ -20,10 +20,13 @@ export default async function OrdersAdmin() {
             <div>
               <p className="font-medium">{o.number} <span className="font-normal text-ink-soft">· {o.createdAt.toLocaleString("en-GB")}</span></p>
               <p className="text-sm text-ink-soft">{o.fullName} · {o.email} · {o.phone} · {o.paymentMethod.toUpperCase()}</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">📍 {o.address}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">📍 {o.province !== "-" && <span className="font-medium">{o.province} · </span>}{o.address}</p>
               <p className="mt-1 text-sm">{o.items.map((i) => `${i.name} ${i.grams ? `${i.grams}g ` : ""}×${i.quantity}`).join(", ")}</p>
             </div>
-            <p className="font-display text-xl font-semibold text-forest">{formatUSD(o.totalCents)}</p>
+            <div className="text-right">
+              <p className="font-display text-xl font-semibold text-forest">{formatUSD(o.totalCents)}</p>
+              {o.province !== "-" && <p className="text-xs text-ink-soft">incl. delivery {o.shippingCents ? formatUSD(o.shippingCents) : "free"}</p>}
+            </div>
           </div>
           <form action={updateOrderAction} className="mt-3 flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={o.id} />

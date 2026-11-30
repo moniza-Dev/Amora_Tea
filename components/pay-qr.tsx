@@ -6,6 +6,7 @@ import { formatUSD } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
 import { isValidPhone } from "@/lib/phone";
 import { openTab } from "@/lib/open-tab";
+import type { DeliveryArea } from "@/lib/shipping";
 import { placeOrderAction, type PlaceOrderInput } from "@/app/order-actions";
 import { CheckIcon, CopyIcon, DownloadIcon, MessengerIcon, TelegramIcon } from "./icons";
 
@@ -16,6 +17,7 @@ const MESSENGER = SITE.social.find((s) => s.label === "Messenger")!.href;
 export interface PayOrder {
   location: string;
   phone: string;
+  area: DeliveryArea | null;
   lines: PlaceOrderInput["lines"];
   onPlaced: (orderNumber: string) => void;
 }
@@ -59,19 +61,19 @@ export function PayQr({ amountCents, orderMessage, order }: { amountCents?: numb
   const [error, setError] = useState("");
   const busy = useRef(false); // stops a double click from creating two orders
   const loc = order?.location.trim() ?? "";
-  const canSend = !order || (loc.length >= 3 && isValidPhone(order.phone) && !!user); // same rules as the server
+  const canSend = !order || (loc.length >= 3 && isValidPhone(order.phone) && !!order.area && !!user); // same rules as the server
 
   // The receipt links open Telegram/Messenger right away; at the same time the order is saved
   // (payment status "pending", so the shop marks it paid after checking the screenshot).
   function saveOrder(e: React.MouseEvent, url: string) {
     if (!order) return; // no order to save here: the plain link works as before
     e.preventDefault(); // Telegram/Messenger open only after the order is saved
-    if (!canSend || busy.current) return;
+    if (!canSend || !order.area || busy.current) return;
     busy.current = true;
     setSaving(true);
     setError("");
     const tab = window.open("", "_blank");
-    placeOrderAction({ method: "khqr", location: loc, phone: order.phone.trim(), lines: order.lines })
+    placeOrderAction({ method: "khqr", location: loc, phone: order.phone.trim(), area: order.area, lines: order.lines })
       .then((res) => {
         if (res.ok) {
           openTab(tab, url);
@@ -119,6 +121,11 @@ export function PayQr({ amountCents, orderMessage, order }: { amountCents?: numb
         {order && loc.length >= 3 && !isValidPhone(order.phone) && (
           <p className="mt-3 rounded-tile bg-danger/10 px-3 py-2 text-xs font-medium text-danger">
             ⚠️ Please close this window and enter a valid phone number in the cart first.
+          </p>
+        )}
+        {order && !order.area && (
+          <p className="mt-3 rounded-tile bg-danger/10 px-3 py-2 text-xs font-medium text-danger">
+            ⚠️ Please close this window and choose Phnom Penh or Province in the cart first, so the amount below includes delivery.
           </p>
         )}
         {order && user === null && (
