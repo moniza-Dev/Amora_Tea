@@ -49,9 +49,33 @@ export async function updateOrderAction(fd: FormData) {
   const id = z.string().min(1).parse(fd.get("id"));
   const status = z.enum(ORDER_STATUSES).parse(fd.get("status"));
   const paymentStatus = z.enum(PAY_STATUSES).parse(fd.get("paymentStatus"));
-  await db.order.update({ where: { id }, data: { status, paymentStatus } });
+
+  const order = await db.order.findUnique({ where: { id }, include: { items: true } });
+  if (!order) return;
+
+  // Stock follows the order: cancelling gives the tins back, un-cancelling takes them again.
+  const qty = new Map<string, number>();
+  for (const i of order.items) qty.set(i.slug, (qty.get(i.slug) ?? 0) + i.quantity);
+  const cancelling = status === "cancelled" && order.status !== "cancelled";
+  const reviving = status !== "cancelled" && order.status === "cancelled";
+
+  await db.$transaction(async (tx) => {
+    if (cancelling) {
+      for (const [slug, n] of qty) {
+        await tx.productOverlay.updateMany({ where: { slug }, data: { stock: { increment: n } } });
+      }
+    } else if (reviving) {
+      for (const [slug, n] of qty) {
+        const p = await tx.productOverlay.findUnique({ where: { slug }, select: { stock: true } });
+        if (p) await tx.productOverlay.update({ where: { slug }, data: { stock: Math.max(0, p.stock - n) } });
+      }
+    }
+    await tx.order.update({ where: { id }, data: { status, paymentStatus } });
+  });
+
   revalidatePath("/dashboard", "layout");
   revalidatePath("/account");
+  revalidatePath("/shop");
 }
 
 export async function setMessageReadAction(fd: FormData) {
