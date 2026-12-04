@@ -4,8 +4,10 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { formatUSD } from "@/lib/format";
 import { logoutAction } from "../auth-actions";
+import { cancelMyOrderAction } from "../order-actions";
 import { PageHero } from "@/components/page-hero";
 import { ProfileForm, PasswordForm } from "@/components/account-forms";
+import { CancelOrderButton } from "@/components/cancel-order-button";
 
 export const metadata: Metadata = { title: "My Account", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -29,6 +31,13 @@ export default async function AccountPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{o.number}</p><p className="font-medium">{formatUSD(o.totalCents)}</p></div>
                   <p className="text-sm text-ink-soft">{o.createdAt.toLocaleDateString("en-GB")} · <span className="rounded-full bg-leaf-soft px-2 py-0.5 text-xs text-forest">{o.status}</span> · payment {o.paymentStatus}</p>
                   <p className="mt-1 text-sm">{o.items.map((i) => `${i.name} ${i.grams ? `${i.grams}g ` : ""}×${i.quantity}`).join(", ")}</p>
+                  {/* Customers can cancel their own Cash on Delivery orders until the shop starts working on them. */}
+                  {o.status === "pending" && o.paymentMethod === "cod" && (
+                    <form action={cancelMyOrderAction} className="mt-2">
+                      <input type="hidden" name="id" value={o.id} />
+                      <CancelOrderButton orderNumber={o.number} />
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
