@@ -1,4 +1,5 @@
 // Static info pages. Placeholder copy: have it reviewed before launch (especially shipping, returns, terms, privacy).
+// Note: /account is NOT listed here on purpose. It has its own real page (app/account/page.tsx).
 export interface InfoPage { title: string; intro: string; sections: { h: string; p: string }[] }
 
 export const INFO_PAGES: Record<string, InfoPage> = {
@@ -7,15 +8,15 @@ export const INFO_PAGES: Record<string, InfoPage> = {
     sections: [
       { h: "How do I brew my tea?", p: "Every product page lists the best water temperature and steeping time for that tea." },
       { h: "Are your teas organic?", p: "We choose organic and natural teas. Check each product page for ingredients." },
-      { h: "Which payment methods do you accept?", p: "Card payments, Cash on Delivery and KHQR/Bakong are planned for checkout." },
-      { h: "Do you deliver outside Phnom Penh?", p: "Delivery details are on the Shipping Policy page." },
+      { h: "Which payment methods do you accept?", p: "You can pay with Cash on Delivery, or with ABA KHQR: scan the QR code, then send us the receipt on Telegram." },
+      { h: "Do you deliver outside Phnom Penh?", p: "Yes, we deliver across Cambodia. Delivery fees are on the Shipping Policy page." },
     ],
   },
   "shipping-policy": {
     title: "Shipping Policy", intro: "How and when your order reaches you.",
     sections: [
-      { h: "Free shipping", p: "Orders above $39 ship free (to be confirmed before checkout launches)." },
-      { h: "Delivery times", p: "Delivery times and fees will be listed here once shipping rules are finalised." },
+      { h: "Free shipping", p: "Orders of $39 or more ship free, anywhere in Cambodia." },
+      { h: "Delivery fees", p: "Under $39, delivery is $2.00 in Phnom Penh and $2.50 to the provinces." },
     ],
   },
   returns: {
@@ -27,6 +28,5 @@ export const INFO_PAGES: Record<string, InfoPage> = {
   },
   terms: { title: "Terms & Conditions", intro: "Draft terms.", sections: [{ h: "Use of this site", p: "Final terms will be added before launch." }] },
   privacy: { title: "Privacy Policy", intro: "How we treat your data.", sections: [{ h: "Your data", p: "We store only what we need to serve you, such as your email for the newsletter. The final policy will be added before launch." }] },
-  track: { title: "Track Order", intro: "Order tracking arrives with checkout.", sections: [{ h: "Coming soon", p: "Once checkout is live you will be able to track your order here." }] },
-  account: { title: "My Account", intro: "Accounts arrive soon.", sections: [{ h: "Coming soon", p: "Sign-in, order history and your wishlist will live here." }] },
+  track: { title: "Track Order", intro: "Check the status of your orders.", sections: [{ h: "Where to look", p: "Sign in to My Account to see each of your orders and its status: pending, confirmed, shipped or delivered." }] },
 };
