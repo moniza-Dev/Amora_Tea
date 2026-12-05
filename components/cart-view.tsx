@@ -108,7 +108,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   const { lines, setQty, remove, clear } = useCart();
   const [location, setLocation] = useState("");
   const [payMethod, setPayMethod] = useState<"qr" | "cod">("qr");
-  const [placed, setPlaced] = useState<string | null>(null); // order number once saved
+  const [placed, setPlaced] = useState<{ number: string; method: "cod" | "khqr" } | null>(null); // set once the order is saved
   const [phone, setPhone] = useState("");
   const [area, setArea] = useState<DeliveryArea | null>(null);
 
@@ -122,8 +122,13 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   if (placed) {
     return (
       <div className="animate-rise mx-auto max-w-md px-4 py-20 text-center">
-        <p className="font-display text-2xl">Thank you! Order {placed} received</p>
-        <p className="mt-2 text-ink-soft">We&apos;ll confirm it shortly. Please make sure you pressed Send in Telegram.</p>
+        <p className="font-display text-2xl">Thank you! Order {placed.number} received</p>
+        {placed.method === "khqr" ? (
+          <p className="mt-2 text-ink-soft">Your payment is <span className="font-medium text-ink">pending</span>. We&apos;ll confirm it as soon as we check your receipt on Telegram, so please make sure you pressed Send there.</p>
+        ) : (
+          <p className="mt-2 text-ink-soft">Please pay in cash when our team delivers your order. We&apos;ll confirm it shortly, so make sure you pressed Send in Telegram.</p>
+        )}
+        <p className="mt-3 text-sm"><Link href="/account" className="text-forest underline">View my orders</Link></p>
         <Link href="/shop" className="btn-press mt-6 inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3 font-medium text-white">Continue Shopping <ArrowIcon width={18} height={18} /></Link>
       </div>
     );
@@ -291,7 +296,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
         {/* ── Payment action ── */}
         {payMethod === "qr" ? (
           <div>
-            <PayDialog amountCents={total} order={{ location, phone, area, lines: orderLines, onPlaced: (number) => { setPlaced(number); clear(); } }} orderMessage={location ? `${orderMessage}\n\n📍 Delivery: ${location}` : orderMessage} className="btn-press flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 font-medium text-white hover:bg-forest-dark">
+            <PayDialog amountCents={total} order={{ location, phone, area, lines: orderLines, onPlaced: (number) => { setPlaced({ number, method: "khqr" }); clear(); } }} orderMessage={location ? `${orderMessage}\n\n📍 Delivery: ${location}` : orderMessage} className="btn-press flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 font-medium text-white hover:bg-forest-dark">
               <QrIcon width={20} height={20} /> Pay with ABA KHQR
             </PayDialog>
             <p className="mt-2 text-center text-xs text-ink-soft">Scan, pay, then send us the screenshot.</p>
@@ -303,7 +308,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
             phone={phone}
             area={area}
             orderLines={orderLines}
-            onPlaced={(number) => { setPlaced(number); clear(); }}
+            onPlaced={(number) => { setPlaced({ number, method: "cod" }); clear(); }}
           />
         )}
       </aside>

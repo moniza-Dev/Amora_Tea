@@ -30,6 +30,9 @@ export default async function AccountPage() {
                 <li key={o.id} className="py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{o.number}</p><p className="font-medium">{formatUSD(o.totalCents)}</p></div>
                   <p className="text-sm text-ink-soft">{o.createdAt.toLocaleDateString("en-GB")} · <span className="rounded-full bg-leaf-soft px-2 py-0.5 text-xs text-forest">{o.status}</span> · payment {o.paymentStatus}</p>
+                  {o.paymentMethod === "khqr" && o.paymentStatus === "pending" && o.status !== "cancelled" && (
+                    <p className="mt-1 text-xs text-ink-soft">We&apos;ll confirm your payment after we check your receipt on Telegram.</p>
+                  )}
                   <p className="mt-1 text-sm">{o.items.map((i) => `${i.name} ${i.grams ? `${i.grams}g ` : ""}×${i.quantity}`).join(", ")}</p>
                   {/* Customers can cancel their own Cash on Delivery orders until the shop starts working on them. */}
                   {o.status === "pending" && o.paymentMethod === "cod" && (
