@@ -50,8 +50,7 @@ export default async function ShopPage(props: PageProps<"/shop">) {
           </div>
         </div>
         <p className="mt-6 text-sm text-ink-soft" aria-live="polite">{list.length} {list.length === 1 ? "tea" : "teas"}</p>
-        <div className="mt-4"><ProductGrid products={list} /></div>
-      </section>
+<div className="mt-4"><ProductGrid key={`${category ?? "all"}-${sort}`} products={list} /></div>      </section>
     </>
   );
 }
