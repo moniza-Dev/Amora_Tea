@@ -26,6 +26,7 @@ export default async function OrdersAdmin() {
             <div className="text-right">
               <p className="font-display text-xl font-semibold text-forest">{formatUSD(o.totalCents)}</p>
               {o.province !== "-" && <p className="text-xs text-ink-soft">incl. delivery {o.shippingCents ? formatUSD(o.shippingCents) : "free"}</p>}
+              {o.discountCents > 0 && <p className="text-xs text-forest">first-order discount -{formatUSD(o.discountCents)}</p>}
             </div>
           </div>
           <form action={updateOrderAction} className="mt-3 flex flex-wrap items-center gap-2">

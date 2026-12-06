@@ -6,10 +6,11 @@ import { useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
 import { useSession } from "@/lib/use-session";
 import { formatUSD } from "@/lib/format";
-import { placeOrderAction, loadMyPhone } from "@/app/order-actions";
+import { placeOrderAction, loadMyPhone, checkFirstOrder } from "@/app/order-actions";
 import { isValidPhone } from "@/lib/phone";
 import { openTab } from "@/lib/open-tab";
 import { AREA_LABEL, deliveryFeeCents, type DeliveryArea } from "@/lib/shipping";
+import { FIRST_ORDER_PERCENT, firstOrderDiscountCents } from "@/lib/discount";
 import { ArrowIcon, CloseIcon, QrIcon } from "./icons";
 import { PayDialog } from "./pay-dialog";
 
@@ -111,10 +112,12 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   const [placed, setPlaced] = useState<{ number: string; method: "cod" | "khqr" } | null>(null); // set once the order is saved
   const [phone, setPhone] = useState("");
   const [area, setArea] = useState<DeliveryArea | null>(null);
+  const [firstOrder, setFirstOrder] = useState(false); // true = this customer gets the first-order discount
 
   // Prefill with the phone saved on the account (if any), without overwriting what the customer typed.
   useEffect(() => {
     loadMyPhone().then((p) => { if (p) setPhone((cur) => cur || p); }).catch(() => {});
+    checkFirstOrder().then(setFirstOrder).catch(() => {});
   }, []);
 
   if (!mounted) return <div className="skeleton mx-auto my-12 h-48 max-w-3xl rounded-card" aria-busy />;
@@ -142,7 +145,8 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
   });
   const subtotal = rows.reduce((n, r) => n + r.unit * r.quantity, 0);
   const shipping = area ? deliveryFeeCents(area, subtotal) : 0; // the server recalculates this when the order is saved
-  const total = subtotal + shipping;
+  const discount = firstOrder ? firstOrderDiscountCents(subtotal) : 0; // the server works this out again when the order is saved
+  const total = subtotal - discount + shipping;
 
   if (!rows.length) {
     return (
@@ -158,6 +162,7 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
     payMethod === "cod" ? "Hello Amora-Tea! I would like to order (Cash on Delivery)." : "Hello Amora-Tea! I paid via ABA KHQR.",
     ...rows.map((r) => `• ${r.quantity} × ${r.c.name}${r.grams > 0 ? ` (${r.grams}g)` : ""} — ${formatUSD(r.unit * r.quantity)}`),
     `Subtotal: ${formatUSD(subtotal)}`,
+    discount > 0 && `First order discount (${FIRST_ORDER_PERCENT}%): -${formatUSD(discount)}`,
     area && `Delivery (${AREA_LABEL[area]}): ${shipping ? formatUSD(shipping) : "Free"}`,
     `Total: ${formatUSD(total)}`,
   ].filter(Boolean).join("\n");
@@ -191,12 +196,18 @@ export function CartView({ catalog, freeShippingCents }: { catalog: Record<strin
       <aside className="h-fit rounded-panel bg-[#f3ece3] p-6 lg:sticky lg:top-24 space-y-4">
         <h2 className="font-display text-xl font-semibold">Order Summary</h2>
         <p className="flex justify-between text-sm"><span>Subtotal</span><span>{formatUSD(subtotal)}</span></p>
+        {discount > 0 && (
+          <p className="flex justify-between text-sm font-medium text-forest">
+            <span>First order discount ({FIRST_ORDER_PERCENT}%)</span>
+            <span>-{formatUSD(discount)}</span>
+          </p>
+        )}
         <p className="flex justify-between text-sm">
           <span>Delivery{area ? ` (${AREA_LABEL[area]})` : ""}</span>
           <span>{!area ? "Choose area below" : shipping ? formatUSD(shipping) : "Free"}</span>
         </p>
         <p className="flex justify-between border-t border-black/10 pt-3"><span className="font-medium">Total</span><span key={total} className="animate-pop font-semibold">{formatUSD(total)}</span></p>
-        <p className="text-xs text-ink-soft">Discounts are calculated at checkout.</p>
+        <p className="text-xs text-ink-soft">{firstOrder ? "Your first-order discount is applied automatically." : `New customers get ${FIRST_ORDER_PERCENT}% off their first order.`}</p>
         <div className="h-2 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={Math.min(100, Math.round((subtotal / freeShippingCents) * 100))} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free shipping">
           <div className="h-full rounded-full bg-leaf transition-all duration-700" style={{ width: `${Math.min(100, (subtotal / freeShippingCents) * 100)}%` }} />
         </div>
