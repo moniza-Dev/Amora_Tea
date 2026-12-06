@@ -56,6 +56,7 @@ function orderNumber() {
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const user = await getUser();
   if (!user) return { ok: false, error: "Please sign in to place your order." };
+  if (user.role === "shop") return { ok: false, error: "The shop account can't place orders. Please sign in with a customer account." };
 
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {
