@@ -20,7 +20,7 @@ export default async function CustomersAdmin() {
           <li key={c.id} className="rounded-card bg-card p-4 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm"><span className="font-medium">{c.name || "No name"}</span> · <a href={`mailto:${c.email}`} className="link-underline text-forest">{c.email}</a></p>
-              <p className="text-xs text-ink-soft">Joined {c.createdAt.toLocaleString("en-GB")}</p>
+              <p className="text-xs text-ink-soft">Joined {c.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Phnom_Penh" })}</p>
             </div>
             <p className="mt-1 text-sm text-ink-soft">{c.phone || "No phone saved"} · {c._count.orders} order{c._count.orders === 1 ? "" : "s"}</p>
           </li>

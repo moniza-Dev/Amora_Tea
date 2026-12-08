@@ -14,7 +14,7 @@ export default async function MessagesAdmin() {
         <li key={m.id} className={`rounded-card bg-card p-4 shadow-soft ${m.isRead ? "" : "ring-2 ring-gold/60"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm"><span className="font-medium">{m.name}</span> · <a href={`mailto:${m.email}`} className="link-underline text-forest">{m.email}</a></p>
-            <p className="text-xs text-ink-soft">{m.createdAt.toLocaleString("en-GB")}</p>
+            <p className="text-xs text-ink-soft">{m.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Phnom_Penh" })}</p>
           </div>
           {m.subject && <p className="mt-1 font-medium">{m.subject}</p>}
           <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{m.body}</p>
