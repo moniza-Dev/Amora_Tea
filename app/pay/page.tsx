@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
-import { PageHero } from "@/components/page-hero";
-import { PayQr } from "@/components/pay-qr";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Pay by QR", robots: { index: false, follow: false } };
-
+// Payment only starts from the cart, where the order and the amount are known.
+// (This page used to show the QR code on its own, which could take a payment with no order behind it.)
 export default function PayPage() {
-  return (
-    <>
-      <PageHero title="Pay by QR" subtitle="Scan with ABA Mobile or any Bakong banking app." crumbs={[{ label: "Pay by QR" }]} />
-      <section className="mx-auto max-w-4xl px-4 py-12">
-        <div className="animate-rise rounded-panel bg-card shadow-soft"><PayQr /></div>
-      </section>
-    </>
-  );
+  redirect("/cart");
 }

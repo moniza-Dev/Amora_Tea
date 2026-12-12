@@ -11,6 +11,7 @@ import { isValidPhone } from "@/lib/phone";
 import { openTab } from "@/lib/open-tab";
 import { AREA_LABEL, deliveryFeeCents, type DeliveryArea } from "@/lib/shipping";
 import { FIRST_ORDER_PERCENT, firstOrderDiscountCents } from "@/lib/discount";
+import { SITE } from "@/lib/site";
 import { ArrowIcon, CloseIcon, QrIcon } from "./icons";
 import { PayDialog } from "./pay-dialog";
 
@@ -37,7 +38,7 @@ function CodPanel({ orderMessage, location, phone, area, orderLines, onPlaced }:
     location && `📍 Delivery location: ${location}`,
     phone.trim() && `📞 Phone: ${phone.trim()}`,
   ].filter(Boolean).join("\n\n");
-  const telegramHref = `https://t.me/chanmoniza_cheat?text=${encodeURIComponent(fullMsg)}`;
+  const telegramHref = `${SITE.payment.proofTo}?text=${encodeURIComponent(fullMsg)}`;
   const loc = location.trim();
   const canOrder = loc.length >= 3 && isValidPhone(phone) && !!area && !!user; // same rules as the server
 

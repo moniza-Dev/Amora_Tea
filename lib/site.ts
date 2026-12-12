@@ -2,6 +2,8 @@ export const SITE = {
   name: "Amora-Tea",
   tagline: "Pure Taste · Better Living",
   coupon: "AMORATEA",
+  // Portfolio demo: shows a "no real payments" notice and uses sample payment details. Set to false for a real shop.
+  demo: true,
   // Read from a low-res design: confirm both values before Phase 4 shipping rules.
   freeShippingAboveUSD: 39,
   address: "123 Chroy Chongva, Phnom Penh, Cambodia",
@@ -9,20 +11,22 @@ export const SITE = {
   email: "hello@amoratea.com",
   hours: "Mon-Sat: 9:00 AM - 7:00 PM",
   social: [
-    { label: "Instagram", href: "https://www.instagram.com/_sweetiesss_zunee_/", handle: "@_sweetiesss_zunee_" },
-    { label: "Telegram", href: "https://t.me/chanmoniza_cheat", handle: "@chanmoniza_cheat" },
-    { label: "Facebook", href: "https://www.facebook.com/moo.zaaz.56", handle: "moo.zaaz.56" },
-    { label: "Messenger", href: "https://m.me/moo.zaaz.56", handle: "moo.zaaz.56" },
+    { label: "Instagram", href: "https://www.instagram.com/", handle: "@amoratea.demo" },
+    // IMPORTANT: replace amoratea_demo (here and in payment.proofTo below) with a Telegram username that belongs to YOU,
+    // ideally a separate shop account or channel. Until then, order messages go to whoever owns that name.
+    { label: "Telegram", href: "https://t.me/amoratea_demo", handle: "@amoratea_demo" },
+    { label: "Facebook", href: "https://www.facebook.com/", handle: "amoratea.demo" },
+    { label: "Messenger", href: "https://www.messenger.com/", handle: "amoratea.demo" },
   ],
-  // ABA KHQR (scan with ABA Mobile or any Bakong-enabled banking app). The QR has no fixed amount: customers type the order total.
+  // Sample payment details for the portfolio demo (the QR image in /public/payments is a sample too, not a real bank code).
   payment: {
-    accountName: "CHANMONIZA CHEAT",
-    bank: "ABA Bank",
-    khr: "004 792 578",
-    usd: "004 792 349",
+    accountName: "DEMO STORE",
+    bank: "Demo Bank",
+    khr: "000 000 002",
+    usd: "000 000 001",
     qr: "/payments/aba-khqr.png",
     qrFull: "/payments/aba-khqr-full.png",
-    proofTo: "https://t.me/chanmoniza_cheat",
+    proofTo: "https://t.me/amoratea_demo",
   },
 } as const;
 
